@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login — AI Study Buddy</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='auth.css') }}">
+</head>
+<body>
+    <div class="auth-container">
+        <div class="auth-box">
+            <div class="auth-header">
+                <h1>🧠 AI Study Buddy</h1>
+                <p>Welcome back! Login to continue.</p>
+            </div>
+
+            <div id="error-msg" class="error-msg"></div>
+            <div id="success-msg" class="success-msg"></div>
+
+            <div class="form-group">
+                <label>Email</label>
+                <input type="email" id="email" placeholder="your@email.com" />
+            </div>
+
+            <div class="form-group">
+                <label>Password</label>
+                <input type="password" id="password" placeholder="Enter your password" />
+            </div>
+
+            <button class="auth-btn" onclick="login()">Login</button>
+
+            <p class="switch-text">
+                Don't have an account? 
+                <a href="/signup">Sign up here</a>
+            </p>
+        </div>
+    </div>
+
+    <script>
+        function login() {
+            const email = document.getElementById("email").value.trim();
+            const password = document.getElementById("password").value;
+
+            if (!email || !password) {
+                showError("Please fill in all fields.");
+                return;
+            }
+
+            const btn = document.querySelector(".auth-btn");
+            btn.textContent = "Logging in...";
+            btn.disabled = true;
+
+            fetch("/login", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ email, password })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    showSuccess("Login successful! Redirecting...");
+                    setTimeout(() => window.location.href = "/", 1000);
+                } else {
+                    showError(data.message);
+                    btn.textContent = "Login";
+                    btn.disabled = false;
+                }
+            })
+            .catch(() => {
+                showError("Something went wrong. Please try again.");
+                btn.textContent = "Login";
+                btn.disabled = false;
+            });
+        }
+
+        function showError(msg) {
+            document.getElementById("error-msg").textContent = msg;
+            document.getElementById("error-msg").style.display = "block";
+            document.getElementById("success-msg").style.display = "none";
+        }
+
+        function showSuccess(msg) {
+            document.getElementById("success-msg").textContent = msg;
+            document.getElementById("success-msg").style.display = "block";
+            document.getElementById("error-msg").style.display = "none";
+        }
+
+        document.addEventListener("keypress", function(e) {
+            if (e.key === "Enter") login();
+        });
+    </script>
+</body>
+</html>

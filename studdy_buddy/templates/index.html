@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Study Buddy</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+    <div class="container">
+
+        <div class="header">
+            <div class="header-top">
+                <span class="welcome-text">👋 Welcome, {{ name }}</span>
+                <div class="header-btns">
+                     <a href="/profile" class="profile-btn">🎓 My Profile</a>
+                     <a href="/logout" class="logout-btn">Logout</a>
+                </div>
+            </div>
+            <h1>🧠 AI Study Buddy</h1>
+            <p>Create flashcards and quizzes from your notes!</p>
+            <div class="streak-bar">
+                🔥 Study Streak: <span id="streak-count">0</span> days
+            </div>
+        </div>
+
+        <!-- PROGRESS REPORT -->
+        <div class="progress-report card" id="progress-report">
+            <div class="report-header">
+                <h2>📊 Progress Report</h2>
+                <button class="reset-btn" onclick="resetAllStats()">Reset All</button>
+            </div>
+            <div class="report-grid">
+                <div class="stat-box">
+                    <div class="stat-num" id="total-sessions">0</div>
+                    <div class="stat-label">Total Sessions</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-num" id="total-quizzes">0</div>
+                    <div class="stat-label">Quizzes Taken</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-num" id="avg-score">0%</div>
+                    <div class="stat-label">Average Score</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-num" id="total-cards">0</div>
+                    <div class="stat-label">Cards Learned</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="notes-section">
+            <label>Your Notes</label>
+            <textarea id="notes" placeholder="Paste your study notes here..."></textarea>
+        </div>
+
+        <div class="difficulty-row">
+            <label>Quiz Difficulty:</label>
+            <div class="difficulty-btns">
+                <button class="diff-btn active" id="easy-btn" onclick="setDifficulty('easy')">😊 Easy</button>
+                <button class="diff-btn" id="medium-btn" onclick="setDifficulty('medium')">😐 Medium</button>
+                <button class="diff-btn" id="hard-btn" onclick="setDifficulty('hard')">😤 Hard</button>
+            </div>
+        </div>
+
+        <div class="btn-row">
+            <button id="flashcard-btn" onclick="generateFlashcards()">⚡ Generate Flashcards</button>
+            <button id="quiz-btn" onclick="generateQuiz()">📝 Generate Quiz</button>
+        </div>
+
+        <div id="loading" class="loading">⏳ Generating... please wait</div>
+
+        <!-- FLASHCARDS -->
+        <div id="flashcards-section" class="section">
+            <div class="section-header">
+                <h2>Flashcards</h2>
+                <div class="progress-info">
+                    <span id="progress-text">0 of 0 learned</span>
+                    <button class="reset-btn" onclick="resetProgress()">Reset</button>
+                </div>
+            </div>
+            <div class="progress-bar-container">
+                <div id="progress-bar" class="progress-bar"></div>
+            </div>
+            <div id="flashcards-container"></div>
+            <button class="download-btn" onclick="downloadFlashcards()">📄 Download Flashcards</button>
+        </div>
+
+        <!-- QUIZ -->
+        <div id="quiz-section" class="section">
+            <div class="section-header">
+                <h2>Quiz</h2>
+                <span id="difficulty-badge" class="badge easy">Easy</span>
+            </div>
+            <div id="quiz-container"></div>
+            <div id="score"></div>
+
+            <!-- SUMMARY CARD -->
+            <div id="summary-card" class="summary-card">
+                <h3>📋 Quiz Summary</h3>
+                <div id="summary-content"></div>
+            </div>
+
+            <!-- SCORE HISTORY -->
+            <div id="score-history" class="score-history">
+                <h3>📊 Score History</h3>
+                <div id="score-list"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Profile — AI Study Buddy</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="container">
+
+        <div class="header">
+            <div class="header-top">
+                <a href="/" class="back-btn">← Back to Study</a>
+                <a href="/logout" class="logout-btn">Logout</a>
+            </div>
+            <h1>🎓 Student Profile</h1>
+            <p>Track your progress and manage your profile</p>
+        </div>
+
+        <!-- PROFILE CARD -->
+        <div class="profile-card">
+            <div class="profile-left">
+                <div class="avatar-picker">
+                    <div class="avatar-display" id="avatar-display">{{ user.avatar or '🧑‍🎓' }}</div>
+                    <div class="avatar-options">
+                        <span onclick="setAvatar('🧑‍🎓')">🧑‍🎓</span>
+                        <span onclick="setAvatar('👨‍💻')">👨‍💻</span>
+                        <span onclick="setAvatar('👩‍💻')">👩‍💻</span>
+                        <span onclick="setAvatar('🦸')">🦸</span>
+                        <span onclick="setAvatar('🧙')">🧙</span>
+                        <span onclick="setAvatar('🚀')">🚀</span>
+                        <span onclick="setAvatar('🌟')">🌟</span>
+                        <span onclick="setAvatar('🎯')">🎯</span>
+                    </div>
+                </div>
+            </div>
+            <div class="profile-right">
+                <h2 class="profile-name">{{ user.name }}</h2>
+                <p class="profile-email">{{ email }}</p>
+                <p class="profile-joined">Member since {{ user.joined or 'Recently' }}</p>
+                <div class="bio-section">
+                    <label>Bio</label>
+                    <textarea id="bio" placeholder="Tell us about yourself...">{{ user.bio or '' }}</textarea>
+                </div>
+                <div class="goal-section">
+                    <label>Daily Study Goal: <span id="goal-display">{{ user.goal or 60 }}</span> minutes</label>
+                    <input type="range" id="goal-slider" min="15" max="180" step="15" 
+                        value="{{ user.goal or 60 }}" oninput="updateGoal(this.value)">
+                </div>
+                <button class="save-profile-btn" onclick="saveProfile()">💾 Save Profile</button>
+                <div id="save-msg" class="save-msg"></div>
+            </div>
+        </div>
+
+        <!-- STUDY TIME TODAY -->
+        <div class="stats-row">
+            <div class="stat-card">
+                <div class="stat-icon">⏱️</div>
+                <div class="stat-info">
+                    <div class="stat-big" id="today-time">0 min</div>
+                    <div class="stat-small">Studied today</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">📚</div>
+                <div class="stat-info">
+                    <div class="stat-big" id="weekly-total">0 min</div>
+                    <div class="stat-small">This week</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">🎯</div>
+                <div class="stat-info">
+                    <div class="stat-big" id="goal-progress">0%</div>
+                    <div class="stat-small">Daily goal</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- WEEKLY CHART -->
+        <div class="chart-section">
+            <h2>📊 Weekly Study Report</h2>
+            <div class="chart-container">
+                <canvas id="weeklyChart"></canvas>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        let selectedAvatar = "{{ user.avatar or '🧑‍🎓' }}";
+        let currentGoal = {{ user.goal or 60 }};
+
+        function setAvatar(emoji) {
+            selectedAvatar = emoji;
+            document.getElementById("avatar-display").textContent = emoji;
+        }
+
+        function updateGoal(val) {
+            currentGoal = parseInt(val);
+            document.getElementById("goal-display").textContent = val;
+        }
+
+        function saveProfile() {
+            const bio = document.getElementById("bio").value;
+            const btn = document.querySelector(".save-profile-btn");
+            btn.textContent = "Saving...";
+            btn.disabled = true;
+
+            fetch("/update-profile", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    bio: bio,
+                    avatar: selectedAvatar,
+                    goal: currentGoal
+                })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    const msg = document.getElementById("save-msg");
+                    msg.textContent = "✅ Profile saved!";
+                    msg.style.display = "block";
+                    setTimeout(() => msg.style.display = "none", 3000);
+                }
+                btn.textContent = "💾 Save Profile";
+                btn.disabled = false;
+            });
+        }
+
+        function loadWeeklyData() {
+            fetch("/get-weekly-data")
+            .then(res => res.json())
+            .then(data => {
+                if (!data.success) return;
+
+                const labels = data.data.map(d => d.day);
+                const values = data.data.map(d => d.minutes);
+                const today = new Date().toLocaleDateString('en-US', {weekday: 'short'});
+                const todayData = data.data.find(d => d.day === today);
+                const todayMinutes = todayData ? todayData.minutes : 0;
+                const weeklyTotal = values.reduce((a, b) => a + b, 0);
+                const goalPercent = Math.min(100, Math.round((todayMinutes / currentGoal) * 100));
+
+                document.getElementById("today-time").textContent = todayMinutes + " min";
+                document.getElementById("weekly-total").textContent = weeklyTotal + " min";
+                document.getElementById("goal-progress").textContent = goalPercent + "%";
+
+                const ctx = document.getElementById("weeklyChart").getContext("2d");
+                new Chart(ctx, {
+                    type: "bar",
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            label: "Minutes Studied",
+                            data: values,
+                            backgroundColor: values.map((v, i) =>
+                                labels[i] === today
+                                    ? "rgba(102, 126, 234, 1)"
+                                    : "rgba(102, 126, 234, 0.4)"
+                            ),
+                            borderRadius: 8,
+                            borderSkipped: false,
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: {
+                            legend: { display: false }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                grid: { color: "rgba(0,0,0,0.05)" },
+                                ticks: { color: "#718096" }
+                            },
+                            x: {
+                                grid: { display: false },
+                                ticks: { color: "#718096" }
+                            }
+                        }
+                    }
+                });
+            });
+        }
+
+        loadWeeklyData();
+    </script>
+</body>
+</html>
